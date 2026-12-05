@@ -1,0 +1,115 @@
+const MODIFIERS = ["+2", "+4", "+6", "+8", "+10", "x2"] as const;
+
+export type Modifier = (typeof MODIFIERS)[number];
+
+export type Hand = {
+  numbers: number[];
+  modifiers: Modifier[];
+  bust: boolean;
+};
+
+const FLIP_7_CARD_COUNT = 7;
+const FLIP_7_BONUS = 15;
+
+export function roundScore(hand: Hand): number {
+  if (hand.bust) return 0;
+  const numberSum = hand.numbers.reduce((sum, card) => sum + card, 0);
+  const doubled = hand.modifiers.includes("x2") ? numberSum * 2 : numberSum;
+  const bonus = hand.modifiers
+    .filter((modifier) => modifier !== "x2")
+    .reduce((sum, modifier) => sum + Number(modifier), 0);
+  const flip7 = hand.numbers.length === FLIP_7_CARD_COUNT ? FLIP_7_BONUS : 0;
+  return doubled + bonus + flip7;
+}
+
+export type Session = {
+  players: string[];
+  rounds: (Hand | null)[][];
+  ended: boolean;
+};
+
+const WINNING_TOTAL = 200;
+
+const currentRound = (session: Session) => session.rounds[session.rounds.length - 1];
+
+export function totals(session: Session): number[] {
+  return session.players.map((_, player) =>
+    session.rounds.reduce((sum, round) => {
+      const hand = round[player];
+      return hand ? sum + roundScore(hand) : sum;
+    }, 0)
+  );
+}
+
+export function winners(session: Session): string[] {
+  const playerTotals = totals(session);
+  return session.players.filter((_, player) => playerTotals[player] >= WINNING_TOTAL);
+}
+
+export function canFinishRound(session: Session): boolean {
+  return !session.ended && currentRound(session).every((hand) => hand !== null);
+}
+
+export function finishRound(session: Session): Session {
+  if (!canFinishRound(session)) throw new Error("Every Player needs a Hand to finish the Round");
+  if (winners(session).length > 0) return { ...session, ended: true };
+  return { ...session, rounds: [...session.rounds, session.players.map(() => null)] };
+}
+
+export function canUndoFinishRound(session: Session): boolean {
+  if (session.ended) return true;
+  return session.rounds.length > 1 && currentRound(session).every((hand) => hand === null);
+}
+
+export function undoFinishRound(session: Session): Session {
+  if (!canUndoFinishRound(session)) throw new Error("No finished Round to undo");
+  if (session.ended) return { ...session, ended: false };
+  return { ...session, rounds: session.rounds.slice(0, -1) };
+}
+
+export function nextUnscoredPlayer(session: Session, savedPlayerIndex: number): number | null {
+  const round = currentRound(session);
+  for (let step = 1; step <= round.length; step++) {
+    const player = (savedPlayerIndex + step) % round.length;
+    if (round[player] === null) return player;
+  }
+  return null;
+}
+
+const isObject = (value: unknown): value is Record<string, unknown> =>
+  typeof value === "object" && value !== null && !Array.isArray(value);
+
+const isUniqueArray = (value: unknown, isItem: (item: unknown) => boolean): value is unknown[] =>
+  Array.isArray(value) && value.every(isItem) && new Set(value).size === value.length;
+
+const isNumberCard = (card: unknown) =>
+  Number.isInteger(card) && Number(card) >= 0 && Number(card) <= 12;
+
+const isModifier = (modifier: unknown) => MODIFIERS.some((known) => known === modifier);
+
+const isHand = (value: unknown): value is Hand =>
+  isObject(value) &&
+  isUniqueArray(value.numbers, isNumberCard) &&
+  value.numbers.length <= FLIP_7_CARD_COUNT &&
+  isUniqueArray(value.modifiers, isModifier) &&
+  typeof value.bust === "boolean";
+
+export function parseSession(value: unknown): Session | null {
+  if (!isObject(value)) return null;
+  const { players, rounds, ended } = value;
+  if (!Array.isArray(players) || players.length < 2) return null;
+  if (!players.every((player) => typeof player === "string")) return null;
+  if (typeof ended !== "boolean") return null;
+  if (!Array.isArray(rounds) || rounds.length === 0) return null;
+  const roundsAreValid = rounds.every(
+    (round, index) =>
+      Array.isArray(round) &&
+      round.length === players.length &&
+      round.every((hand) => (hand === null && index === rounds.length - 1) || isHand(hand))
+  );
+  if (!roundsAreValid) return null;
+  const session: Session = { players, rounds, ended };
+  const endedWithWinner =
+    currentRound(session).every((hand) => hand !== null) && winners(session).length > 0;
+  return ended && !endedWithWinner ? null : session;
+}
