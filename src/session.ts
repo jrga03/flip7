@@ -8,6 +8,7 @@ export type Hand = {
   bust: boolean;
 };
 
+const FLIP_7_CARD_COUNT = 7;
 const FLIP_7_BONUS = 15;
 
 export function roundScore(hand: Hand): number {
@@ -17,7 +18,7 @@ export function roundScore(hand: Hand): number {
   const bonus = hand.modifiers
     .filter((modifier) => modifier !== "x2")
     .reduce((sum, modifier) => sum + Number(modifier), 0);
-  const flip7 = hand.numbers.length === 7 ? FLIP_7_BONUS : 0;
+  const flip7 = hand.numbers.length === FLIP_7_CARD_COUNT ? FLIP_7_BONUS : 0;
   return doubled + bonus + flip7;
 }
 
@@ -66,10 +67,10 @@ export function undoFinishRound(session: Session): Session {
   return { ...session, rounds: session.rounds.slice(0, -1) };
 }
 
-export function nextUnscoredPlayer(session: Session, savedPlayer: number): number | null {
+export function nextUnscoredPlayer(session: Session, savedPlayerIndex: number): number | null {
   const round = currentRound(session);
   for (let step = 1; step <= round.length; step++) {
-    const player = (savedPlayer + step) % round.length;
+    const player = (savedPlayerIndex + step) % round.length;
     if (round[player] === null) return player;
   }
   return null;
@@ -89,6 +90,7 @@ const isModifier = (modifier: unknown) => MODIFIERS.some((known) => known === mo
 const isHand = (value: unknown): value is Hand =>
   isObject(value) &&
   isUniqueArray(value.numbers, isNumberCard) &&
+  value.numbers.length <= FLIP_7_CARD_COUNT &&
   isUniqueArray(value.modifiers, isModifier) &&
   typeof value.bust === "boolean";
 
@@ -105,5 +107,9 @@ export function parseSession(value: unknown): Session | null {
       round.length === players.length &&
       round.every((hand) => (hand === null && index === rounds.length - 1) || isHand(hand))
   );
-  return roundsAreValid ? { players, rounds, ended } : null;
+  if (!roundsAreValid) return null;
+  const session: Session = { players, rounds, ended };
+  const endedWithWinner =
+    currentRound(session).every((hand) => hand !== null) && winners(session).length > 0;
+  return ended && !endedWithWinner ? null : session;
 }

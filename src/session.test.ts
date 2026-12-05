@@ -188,6 +188,9 @@ describe("parseSession", () => {
     ["a number card held twice", withHand(hand([4, 4]))],
     ["an unknown modifier", withHand({ numbers: [], modifiers: ["x3"], bust: false })],
     ["a modifier held twice", withHand(hand([], ["+2", "+2"]))],
+    ["more than 7 number cards", withHand(hand([0, 1, 2, 3, 4, 5, 6, 7]))],
+    ["an ended Session with a Player who has no Hand", { ...saved, ended: true }],
+    ["an ended Session with no Winner", { ...withRounds([[FIVE, FIVE, FIVE]]), ended: true }],
     ["bust that is not a boolean", withHand({ numbers: [], modifiers: [], bust: "yes" })],
   ])("returns null for %s", (_, value) => {
     expect(parseSession(value)).toBeNull();
