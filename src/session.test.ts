@@ -1,0 +1,195 @@
+import { describe, expect, it } from "vitest";
+import {
+  canFinishRound,
+  canUndoFinishRound,
+  finishRound,
+  type Hand,
+  type Modifier,
+  nextUnscoredPlayer,
+  parseSession,
+  roundScore,
+  type Session,
+  totals,
+  undoFinishRound,
+  winners,
+} from "./session";
+
+const hand = (numbers: number[], modifiers: Modifier[] = []): Hand => ({
+  numbers,
+  modifiers,
+  bust: false,
+});
+
+describe("roundScore", () => {
+  it.each<[string, Hand, number]>([
+    ["{12,11,10,9} + x2", hand([12, 11, 10, 9], ["x2"]), 84],
+    ["{12,10,8,5,3} + +10", hand([12, 10, 8, 5, 3], ["+10"]), 48],
+    ["{0..6} is a Flip 7 with the 0 card", hand([0, 1, 2, 3, 4, 5, 6]), 36],
+    ["{12,11,9,8,7} + x2 + +8", hand([12, 11, 9, 8, 7], ["x2", "+8"]), 102],
+    ["{7,8} + x2 + +4 adds the modifier after x2", hand([7, 8], ["x2", "+4"]), 34],
+    ["{1..7} + x2 adds +15 after x2", hand([1, 2, 3, 4, 5, 6, 7], ["x2"]), 71],
+    ["+6 + +10 only", hand([], ["+6", "+10"]), 16],
+    ["x2 only", hand([], ["x2"]), 0],
+    ["Bust", { numbers: [12, 11], modifiers: ["+10"], bust: true }, 0],
+  ])("%s = %i", (_, played, expected) => {
+    expect(roundScore(played)).toBe(expected);
+  });
+});
+
+// 63 x2 = 126, +10 +8 = 144, Flip 7 = 159
+const BIG = hand([12, 11, 10, 9, 8, 7, 6], ["x2", "+10", "+8"]);
+const FIVE = hand([5]);
+const BUST: Hand = { numbers: [], modifiers: [], bust: true };
+
+const session = (rounds: Session["rounds"], ended = false): Session => ({
+  players: ["Ana", "Ben", "Cy"],
+  rounds,
+  ended,
+});
+
+describe("totals", () => {
+  it("sums each Player's Round Scores, counting no Hand as 0", () => {
+    expect(
+      totals(
+        session([
+          [BIG, FIVE, BUST],
+          [FIVE, null, null],
+        ])
+      )
+    ).toEqual([164, 5, 0]);
+  });
+});
+
+describe("finishRound", () => {
+  it("is refused while a Player has no Hand", () => {
+    const playing = session([[BIG, null, FIVE]]);
+    expect(canFinishRound(playing)).toBe(false);
+    expect(() => finishRound(playing)).toThrow();
+  });
+
+  it("is refused on an ended Session", () => {
+    expect(canFinishRound(session([[BIG, FIVE, FIVE]], true))).toBe(false);
+  });
+
+  it("starts a new empty Round when there is no Winner", () => {
+    const finished = finishRound(session([[BIG, FIVE, BUST]]));
+    expect(finished).toEqual(
+      session([
+        [BIG, FIVE, BUST],
+        [null, null, null],
+      ])
+    );
+    expect(winners(finished)).toEqual([]);
+  });
+
+  it("ends the Session with one Winner at 200 or more", () => {
+    const finished = finishRound(
+      session([
+        [BIG, FIVE, FIVE],
+        [BIG, FIVE, BUST],
+      ])
+    );
+    expect(finished.ended).toBe(true);
+    expect(finished.rounds).toHaveLength(2);
+    expect(winners(finished)).toEqual(["Ana"]);
+  });
+
+  it("ends the Session with several Winners", () => {
+    const finished = finishRound(
+      session([
+        [BIG, FIVE, BIG],
+        [BIG, FIVE, BIG],
+      ])
+    );
+    expect(finished.ended).toBe(true);
+    expect(winners(finished)).toEqual(["Ana", "Cy"]);
+  });
+});
+
+describe("undoFinishRound", () => {
+  const firstRound = [BIG, FIVE, BUST];
+
+  it("is not available in the first Round", () => {
+    expect(canUndoFinishRound(session([[null, null, null]]))).toBe(false);
+  });
+
+  it("is not available while the current Round has a saved Hand", () => {
+    expect(canUndoFinishRound(session([firstRound, [null, FIVE, null]]))).toBe(false);
+  });
+
+  it("during play, reopens the last finished Round and removes the empty current Round", () => {
+    const playing = session([firstRound, [null, null, null]]);
+    expect(canUndoFinishRound(playing)).toBe(true);
+    expect(undoFinishRound(playing)).toEqual(session([firstRound]));
+  });
+
+  it("on an ended Session, reopens the last Round with its Hands kept", () => {
+    const ended = session([firstRound, [BIG, FIVE, FIVE]], true);
+    expect(canUndoFinishRound(ended)).toBe(true);
+    expect(undoFinishRound(ended)).toEqual(session([firstRound, [BIG, FIVE, FIVE]]));
+  });
+
+  it("is refused when not available", () => {
+    expect(() => undoFinishRound(session([[null, null, null]]))).toThrow();
+  });
+});
+
+describe("nextUnscoredPlayer", () => {
+  it("is the next Player in table order with no Hand", () => {
+    expect(nextUnscoredPlayer(session([[FIVE, null, null]]), 0)).toBe(1);
+  });
+
+  it("skips Players who already have a Hand", () => {
+    expect(nextUnscoredPlayer(session([[FIVE, FIVE, null]]), 0)).toBe(2);
+  });
+
+  it("wraps around to the start of the table", () => {
+    expect(nextUnscoredPlayer(session([[null, FIVE, FIVE]]), 2)).toBe(0);
+  });
+
+  it("is null when every Player has a Hand", () => {
+    expect(nextUnscoredPlayer(session([[FIVE, FIVE, FIVE]]), 1)).toBeNull();
+  });
+});
+
+describe("parseSession", () => {
+  const saved = session([
+    [BIG, FIVE, BUST],
+    [null, FIVE, null],
+  ]);
+  const withRounds = (rounds: unknown) => ({ ...saved, rounds });
+  const withHand = (played: unknown) => withRounds([[played, FIVE, FIVE]]);
+
+  it("returns a valid Session read back from JSON", () => {
+    expect(parseSession(JSON.parse(JSON.stringify(saved)))).toEqual(saved);
+  });
+
+  it.each<[string, unknown]>([
+    ["null", null],
+    ["a string", "session"],
+    ["an array", [saved]],
+    ["no players", { rounds: saved.rounds, ended: false }],
+    ["players that are not strings", { ...saved, players: ["Ana", 2] }],
+    ["fewer than 2 Players", { ...saved, players: ["Ana"], rounds: [[FIVE]] }],
+    ["ended that is not a boolean", { ...saved, ended: "no" }],
+    ["rounds that is not an array", withRounds({})],
+    ["no Rounds", withRounds([])],
+    ["a Round with the wrong number of Players", withRounds([[FIVE, FIVE]])],
+    [
+      "a finished Round with a Player who has no Hand",
+      withRounds([
+        [FIVE, null, FIVE],
+        [null, null, null],
+      ]),
+    ],
+    ["a Hand that is not an object", withHand(5)],
+    ["a number card above 12", withHand(hand([13]))],
+    ["a number card that is not an integer", withHand(hand([1.5]))],
+    ["a number card held twice", withHand(hand([4, 4]))],
+    ["an unknown modifier", withHand({ numbers: [], modifiers: ["x3"], bust: false })],
+    ["a modifier held twice", withHand(hand([], ["+2", "+2"]))],
+    ["bust that is not a boolean", withHand({ numbers: [], modifiers: [], bust: "yes" })],
+  ])("returns null for %s", (_, value) => {
+    expect(parseSession(value)).toBeNull();
+  });
+});
