@@ -1,0 +1,295 @@
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  font:
+    16px/1.4 system-ui,
+    sans-serif;
+  background: #f6f5f2;
+  color: #1d1d1f;
+  padding-bottom: 80px;
+}
+button {
+  font: inherit;
+  min-height: 44px;
+  padding: 0 14px;
+  border-radius: 10px;
+  border: 1px solid #ccc;
+  background: #fff;
+  cursor: pointer;
+}
+button:disabled {
+  opacity: 0.45;
+}
+input {
+  font: inherit;
+  min-height: 44px;
+  padding: 0 12px;
+  border-radius: 10px;
+  border: 1px solid #ccc;
+  flex: 1;
+}
+h1,
+h2,
+h3 {
+  margin: 0;
+}
+.screen {
+  max-width: 480px;
+  margin: 0 auto;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.row {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+.spread {
+  justify-content: space-between;
+}
+.muted {
+  color: #777;
+  margin: 0;
+}
+.big {
+  font-size: 48px;
+  font-weight: 800;
+}
+.primary {
+  background: #1d6b4f;
+  color: #fff;
+  border: none;
+  min-height: 56px;
+  font-weight: 700;
+}
+.link {
+  border: none;
+  background: none;
+  color: #1d6b4f;
+  text-decoration: underline;
+}
+.setup-list li {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.player-list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.player-row {
+  width: 100%;
+  min-height: 64px;
+  display: grid;
+  grid-template-columns: 1fr auto 64px;
+  align-items: center;
+  gap: 8px;
+  text-align: left;
+}
+.player-row .name {
+  font-weight: 600;
+  font-size: 18px;
+}
+.player-row .total {
+  font-size: 24px;
+  font-weight: 800;
+  text-align: right;
+}
+.chip {
+  font-size: 13px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: #e6f2ec;
+  color: #1d6b4f;
+}
+.chip.needs {
+  background: #fde8d7;
+  color: #a14a00;
+}
+
+.picker {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.preview {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  justify-content: center;
+}
+.badge {
+  background: #ffd54a;
+  padding: 4px 8px;
+  border-radius: 8px;
+  font-weight: 700;
+}
+.number-grid {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 6px;
+}
+.modifier-row {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 6px;
+}
+.card {
+  min-height: 52px;
+  font-size: 20px;
+  font-weight: 700;
+  padding: 0;
+}
+.card.mod {
+  font-size: 16px;
+  background: #eef1fb;
+}
+.card.on {
+  background: #1d6b4f;
+  color: #fff;
+  border-color: #1d6b4f;
+}
+.bust {
+  min-height: 52px;
+  color: #b3261e;
+  border-color: #b3261e;
+  font-weight: 700;
+}
+.bust.on {
+  background: #b3261e;
+  color: #fff;
+}
+
+.sheet-backdrop,
+.overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.35);
+  display: flex;
+  align-items: flex-end;
+  z-index: 5;
+}
+.overlay {
+  background: #f6f5f2;
+  align-items: stretch;
+  overflow: auto;
+}
+.sheet {
+  width: 100%;
+  max-width: 480px;
+  margin: 0 auto;
+  background: #fff;
+  border-radius: 16px 16px 0 0;
+  padding: 16px 16px 88px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.dots {
+  display: flex;
+  gap: 6px;
+  justify-content: center;
+}
+.dot {
+  min-width: 44px;
+  border-radius: 999px;
+}
+.dot.done {
+  background: #e6f2ec;
+}
+.dot.here {
+  background: #1d6b4f;
+  color: #fff;
+}
+
+.table-wrap {
+  overflow-x: auto;
+}
+table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: center;
+}
+th,
+td {
+  padding: 10px 6px;
+  border-bottom: 1px solid #ddd;
+}
+tr.current td {
+  background: #fffbe6;
+  cursor: pointer;
+}
+td.pending {
+  color: #a14a00;
+  font-weight: 700;
+}
+td.selected {
+  outline: 3px solid #1d6b4f;
+  outline-offset: -3px;
+}
+tfoot th {
+  font-size: 18px;
+}
+.dock {
+  background: #fff;
+  border-radius: 12px;
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.winner {
+  text-align: center;
+}
+.winner ol {
+  list-style: none;
+  padding: 0;
+}
+
+.state {
+  position: fixed;
+  top: 4px;
+  right: 4px;
+  font-size: 11px;
+  background: #fff;
+  border: 1px dashed #999;
+  padding: 2px 6px;
+  max-width: 60vw;
+  z-index: 20;
+}
+.state pre {
+  max-height: 40vh;
+  overflow: auto;
+}
+.switcher {
+  position: fixed;
+  bottom: 12px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  background: #111;
+  color: #fff;
+  padding: 6px 10px;
+  border-radius: 999px;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.3);
+  z-index: 30;
+}
+.switcher button {
+  background: #333;
+  color: #fff;
+  border: none;
+  min-height: 36px;
+}
