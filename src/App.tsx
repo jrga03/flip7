@@ -1,13 +1,15 @@
 import { useState } from "react";
 import { CardPicker } from "./CardPicker";
 import {
+  currentRound,
   type Hand,
   newSession,
   nextUnscoredPlayer,
-  roundScore,
+  roundScoreLabel,
   saveHand,
   type Session,
   totals,
+  unscoredPlayerCount,
 } from "./session";
 import { Setup } from "./Setup";
 
@@ -26,9 +28,9 @@ function MainScreen({
   onChange: (session: Session) => void;
 }) {
   const [pickerPlayerIndex, setPickerPlayerIndex] = useState<number | null>(null);
-  const currentRound = session.rounds[session.rounds.length - 1];
+  const round = currentRound(session);
   const playerTotals = totals(session);
-  const waitingCount = currentRound.filter((hand) => hand === null).length;
+  const waitingCount = unscoredPlayerCount(session);
 
   const save = (playerIndex: number, hand: Hand) => {
     const updatedSession = saveHand(session, playerIndex, hand);
@@ -44,7 +46,7 @@ function MainScreen({
           <li key={name}>
             <button className="player-row" onClick={() => setPickerPlayerIndex(playerIndex)}>
               <span className="name">{name}</span>
-              <RoundScoreLabel hand={currentRound[playerIndex]} />
+              <RoundScoreLabel hand={round[playerIndex]} />
               <span className="total">{playerTotals[playerIndex]}</span>
             </button>
           </li>
@@ -59,7 +61,7 @@ function MainScreen({
         <CardPicker
           key={pickerPlayerIndex}
           playerName={session.players[pickerPlayerIndex]}
-          savedHand={currentRound[pickerPlayerIndex]}
+          savedHand={round[pickerPlayerIndex]}
           onSave={(hand) => save(pickerPlayerIndex, hand)}
           onCancel={() => setPickerPlayerIndex(null)}
         />
@@ -70,7 +72,7 @@ function MainScreen({
 
 function RoundScoreLabel({ hand }: { hand: Hand | null }) {
   if (!hand) return <span className="chip needs">Needs score</span>;
-  return <span className="round-score">{hand.bust ? "Bust" : roundScore(hand)}</span>;
+  return <span className="round-score">{roundScoreLabel(hand)}</span>;
 }
 
 export default App;

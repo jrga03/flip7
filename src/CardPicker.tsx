@@ -1,7 +1,13 @@
 import { useEffect, useRef, useState } from "react";
-import { FLIP_7_CARD_COUNT, type Hand, MODIFIERS, roundScore } from "./session";
+import {
+  FLIP_7_BONUS,
+  type Hand,
+  isFlip7,
+  MODIFIERS,
+  NUMBER_CARDS,
+  roundScoreLabel,
+} from "./session";
 
-const NUMBER_CARDS = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12];
 const EMPTY_HAND: Hand = { numbers: [], modifiers: [], bust: false };
 
 const toggle = <Card,>(cards: Card[], card: Card) =>
@@ -19,7 +25,7 @@ export function CardPicker({
   onCancel: () => void;
 }) {
   const [hand, setHand] = useState(savedHand ?? EMPTY_HAND);
-  const isFlip7 = hand.numbers.length === FLIP_7_CARD_COUNT;
+  const isFull = isFlip7(hand);
   const canSave = hand.bust || hand.numbers.length > 0 || hand.modifiers.length > 0;
   const dialogRef = useRef<HTMLDialogElement>(null);
 
@@ -43,18 +49,18 @@ export function CardPicker({
           <button onClick={onCancel}>Cancel</button>
         </header>
         <div className="preview" aria-live="polite">
-          <span className="preview-score">{hand.bust ? "Bust" : roundScore(hand)}</span>
-          {isFlip7 && <span className="badge">Flip 7 +15</span>}
+          <span className="preview-score">{roundScoreLabel(hand)}</span>
+          {isFull && <span className="badge">Flip 7 +{FLIP_7_BONUS}</span>}
         </div>
         <div className="number-grid">
           {NUMBER_CARDS.map((card) => {
-            const isOn = hand.numbers.includes(card);
+            const isHeld = hand.numbers.includes(card);
             return (
               <button
                 key={card}
                 className="card"
-                aria-pressed={isOn}
-                disabled={isFlip7 && !isOn}
+                aria-pressed={isHeld}
+                disabled={isFull && !isHeld}
                 onClick={() =>
                   setHand({ ...hand, bust: false, numbers: toggle(hand.numbers, card) })
                 }

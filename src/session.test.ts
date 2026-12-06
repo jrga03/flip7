@@ -9,10 +9,12 @@ import {
   nextUnscoredPlayer,
   parseSession,
   roundScore,
+  roundScoreLabel,
   saveHand,
   type Session,
   totals,
   undoFinishRound,
+  unscoredPlayerCount,
   winners,
 } from "./session";
 
@@ -226,5 +228,28 @@ describe("saveHand", () => {
 
   it("is refused on an ended Session", () => {
     expect(() => saveHand(session([[BIG, FIVE, FIVE]], true), 1, BIG)).toThrow();
+  });
+});
+
+describe("unscoredPlayerCount", () => {
+  it("counts the Players with no Hand in the current Round", () => {
+    expect(
+      unscoredPlayerCount(
+        session([
+          [BIG, FIVE, BUST],
+          [null, FIVE, null],
+        ])
+      )
+    ).toBe(2);
+  });
+});
+
+describe("roundScoreLabel", () => {
+  it.each<[string, Hand, string]>([
+    ["a Bust", BUST, "Bust"],
+    ["a scored Hand", FIVE, "5"],
+    ["a Hand worth 0", hand([0]), "0"],
+  ])("shows %s as %s", (_, played, expected) => {
+    expect(roundScoreLabel(played)).toBe(expected);
   });
 });
