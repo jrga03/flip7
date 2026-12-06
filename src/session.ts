@@ -1,4 +1,4 @@
-const MODIFIERS = ["+2", "+4", "+6", "+8", "+10", "x2"] as const;
+export const MODIFIERS = ["+2", "+4", "+6", "+8", "+10", "x2"] as const;
 
 export type Modifier = (typeof MODIFIERS)[number];
 
@@ -8,7 +8,7 @@ export type Hand = {
   bust: boolean;
 };
 
-const FLIP_7_CARD_COUNT = 7;
+export const FLIP_7_CARD_COUNT = 7;
 const FLIP_7_BONUS = 15;
 
 export function roundScore(hand: Hand): number {
@@ -31,6 +31,19 @@ export type Session = {
 const WINNING_TOTAL = 200;
 
 const currentRound = (session: Session) => session.rounds[session.rounds.length - 1];
+
+export function newSession(players: string[]): Session {
+  if (players.length < 2) throw new Error("A Session needs 2 or more Players");
+  return { players, rounds: [players.map(() => null)], ended: false };
+}
+
+export function saveHand(session: Session, playerIndex: number, hand: Hand): Session {
+  if (session.ended) throw new Error("An ended Session cannot change");
+  const round = currentRound(session).map((saved, player) =>
+    player === playerIndex ? hand : saved
+  );
+  return { ...session, rounds: [...session.rounds.slice(0, -1), round] };
+}
 
 export function totals(session: Session): number[] {
   return session.players.map((_, player) =>
