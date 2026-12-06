@@ -20,7 +20,7 @@ export function Setup({ onStart }: { onStart: (players: string[]) => void }) {
 
   return (
     <main className="screen">
-      <h1>New Session</h1>
+      <h1>Players</h1>
       <p className="muted">Add Players in table order.</p>
       <form
         className="row"
