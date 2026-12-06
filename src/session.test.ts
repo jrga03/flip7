@@ -5,12 +5,16 @@ import {
   finishRound,
   type Hand,
   type Modifier,
+  newSession,
   nextUnscoredPlayer,
   parseSession,
   roundScore,
+  roundScoreLabel,
+  saveHand,
   type Session,
   totals,
   undoFinishRound,
+  unscoredPlayerCount,
   winners,
 } from "./session";
 
@@ -194,5 +198,58 @@ describe("parseSession", () => {
     ["bust that is not a boolean", withHand({ numbers: [], modifiers: [], bust: "yes" })],
   ])("returns null for %s", (_, value) => {
     expect(parseSession(value)).toBeNull();
+  });
+});
+
+describe("newSession", () => {
+  it("starts with one empty Round for the Players in table order", () => {
+    expect(newSession(["Ana", "Ben", "Cy"])).toEqual(session([[null, null, null]]));
+  });
+
+  it("is refused with fewer than 2 Players", () => {
+    expect(() => newSession(["Ana"])).toThrow();
+  });
+});
+
+describe("saveHand", () => {
+  it("stores the Hand in the current Round only", () => {
+    const playing = session([
+      [BIG, FIVE, BUST],
+      [null, FIVE, null],
+    ]);
+    expect(saveHand(playing, 1, BIG)).toEqual(
+      session([
+        [BIG, FIVE, BUST],
+        [null, BIG, null],
+      ])
+    );
+    expect(playing.rounds[1][1]).toBe(FIVE);
+  });
+
+  it("is refused on an ended Session", () => {
+    expect(() => saveHand(session([[BIG, FIVE, FIVE]], true), 1, BIG)).toThrow();
+  });
+});
+
+describe("unscoredPlayerCount", () => {
+  it("counts the Players with no Hand in the current Round", () => {
+    expect(
+      unscoredPlayerCount(
+        session([
+          [BIG, FIVE, BUST],
+          [null, FIVE, null],
+        ])
+      )
+    ).toBe(2);
+  });
+});
+
+describe("roundScoreLabel", () => {
+  it.each<[string, Hand, string]>([
+    ["a Bust", BUST, "Bust"],
+    ["a scored Hand", FIVE, "5"],
+    ["a Hand worth 0", hand([0]), "0"],
+  ])("shows %s as %s", (_, played, expected) => {
+    expect(roundScoreLabel(played)).toBe(expected);
   });
 });

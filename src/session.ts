@@ -1,4 +1,6 @@
-const MODIFIERS = ["+2", "+4", "+6", "+8", "+10", "x2"] as const;
+export const NUMBER_CARDS = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12];
+
+export const MODIFIERS = ["+2", "+4", "+6", "+8", "+10", "x2"] as const;
 
 export type Modifier = (typeof MODIFIERS)[number];
 
@@ -9,7 +11,9 @@ export type Hand = {
 };
 
 const FLIP_7_CARD_COUNT = 7;
-const FLIP_7_BONUS = 15;
+export const FLIP_7_BONUS = 15;
+
+export const isFlip7 = (hand: Hand) => hand.numbers.length === FLIP_7_CARD_COUNT;
 
 export function roundScore(hand: Hand): number {
   if (hand.bust) return 0;
@@ -18,9 +22,11 @@ export function roundScore(hand: Hand): number {
   const bonus = hand.modifiers
     .filter((modifier) => modifier !== "x2")
     .reduce((sum, modifier) => sum + Number(modifier), 0);
-  const flip7 = hand.numbers.length === FLIP_7_CARD_COUNT ? FLIP_7_BONUS : 0;
+  const flip7 = isFlip7(hand) ? FLIP_7_BONUS : 0;
   return doubled + bonus + flip7;
 }
+
+export const roundScoreLabel = (hand: Hand) => (hand.bust ? "Bust" : String(roundScore(hand)));
 
 export type Session = {
   players: string[];
@@ -30,7 +36,22 @@ export type Session = {
 
 const WINNING_TOTAL = 200;
 
-const currentRound = (session: Session) => session.rounds[session.rounds.length - 1];
+export const currentRound = (session: Session) => session.rounds[session.rounds.length - 1];
+
+const emptyRound = (players: string[]) => players.map(() => null);
+
+export function newSession(players: string[]): Session {
+  if (players.length < 2) throw new Error("A Session needs 2 or more Players");
+  return { players, rounds: [emptyRound(players)], ended: false };
+}
+
+export function saveHand(session: Session, playerIndex: number, hand: Hand): Session {
+  if (session.ended) throw new Error("An ended Session cannot change");
+  const round = currentRound(session).map((saved, player) =>
+    player === playerIndex ? hand : saved
+  );
+  return { ...session, rounds: [...session.rounds.slice(0, -1), round] };
+}
 
 export function totals(session: Session): number[] {
   return session.players.map((_, player) =>
@@ -53,7 +74,7 @@ export function canFinishRound(session: Session): boolean {
 export function finishRound(session: Session): Session {
   if (!canFinishRound(session)) throw new Error("Every Player needs a Hand to finish the Round");
   if (winners(session).length > 0) return { ...session, ended: true };
-  return { ...session, rounds: [...session.rounds, session.players.map(() => null)] };
+  return { ...session, rounds: [...session.rounds, emptyRound(session.players)] };
 }
 
 export function canUndoFinishRound(session: Session): boolean {
@@ -66,6 +87,9 @@ export function undoFinishRound(session: Session): Session {
   if (session.ended) return { ...session, ended: false };
   return { ...session, rounds: session.rounds.slice(0, -1) };
 }
+
+export const unscoredPlayerCount = (session: Session) =>
+  currentRound(session).filter((hand) => hand === null).length;
 
 export function nextUnscoredPlayer(session: Session, savedPlayerIndex: number): number | null {
   const round = currentRound(session);
@@ -82,8 +106,7 @@ const isObject = (value: unknown): value is Record<string, unknown> =>
 const isUniqueArray = (value: unknown, isItem: (item: unknown) => boolean): value is unknown[] =>
   Array.isArray(value) && value.every(isItem) && new Set(value).size === value.length;
 
-const isNumberCard = (card: unknown) =>
-  Number.isInteger(card) && Number(card) >= 0 && Number(card) <= 12;
+const isNumberCard = (card: unknown) => NUMBER_CARDS.some((known) => known === card);
 
 const isModifier = (modifier: unknown) => MODIFIERS.some((known) => known === modifier);
 
