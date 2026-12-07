@@ -20,4 +20,6 @@
 
 **Total**: The sum of a Player's Round Scores in the current Session.
 
+**Standings**: Every Player with their Total, ordered high to low. Equal Totals keep table order.
+
 **Score Table**: Every Round Score in the Session, one row per Round and one column per Player.
