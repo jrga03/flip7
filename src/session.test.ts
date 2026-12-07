@@ -12,6 +12,7 @@ import {
   roundScoreLabel,
   saveHand,
   type Session,
+  standings,
   totals,
   undoFinishRound,
   unscoredPlayerCount,
@@ -61,6 +62,16 @@ describe("totals", () => {
         ])
       )
     ).toEqual([164, 5, 0]);
+  });
+});
+
+describe("standings", () => {
+  it("ranks Totals high to low, and equal Totals keep table order", () => {
+    expect(standings(session([[FIVE, BIG, FIVE]]))).toEqual([
+      { name: "Ben", total: 159 },
+      { name: "Ana", total: 5 },
+      { name: "Cy", total: 5 },
+    ]);
   });
 });
 

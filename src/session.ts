@@ -67,6 +67,13 @@ export function winners(session: Session): string[] {
   return session.players.filter((_, player) => playerTotals[player] >= WINNING_TOTAL);
 }
 
+export function standings(session: Session) {
+  const playerTotals = totals(session);
+  return session.players
+    .map((name, player) => ({ name, total: playerTotals[player] }))
+    .sort((a, b) => b.total - a.total);
+}
+
 export function canFinishRound(session: Session): boolean {
   return !session.ended && currentRound(session).every((hand) => hand !== null);
 }
