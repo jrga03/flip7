@@ -1,15 +1,19 @@
 import { useState } from "react";
 import { CardPicker } from "./CardPicker";
 import {
+  canFinishRound,
   currentRound,
+  finishRound,
   type Hand,
   newSession,
   nextUnscoredPlayer,
   roundScoreLabel,
   saveHand,
   type Session,
+  standings,
   totals,
   unscoredPlayerCount,
+  winners,
 } from "./session";
 import { Setup } from "./Setup";
 
@@ -17,15 +21,21 @@ function App() {
   const [session, setSession] = useState<Session | null>(null);
 
   if (!session) return <Setup onStart={(players) => setSession(newSession(players))} />;
-  return <MainScreen session={session} onChange={setSession} />;
+  if (session.ended)
+    return <WinnerScreen session={session} onNewSession={() => setSession(null)} />;
+  return (
+    <MainScreen session={session} onChange={setSession} onNewSession={() => setSession(null)} />
+  );
 }
 
 function MainScreen({
   session,
   onChange,
+  onNewSession,
 }: {
   session: Session;
   onChange: (session: Session) => void;
+  onNewSession: () => void;
 }) {
   const [pickerPlayerIndex, setPickerPlayerIndex] = useState<number | null>(null);
   const round = currentRound(session);
@@ -40,7 +50,10 @@ function MainScreen({
 
   return (
     <main className="screen">
-      <h1>Round {session.rounds.length}</h1>
+      <header className="row spread">
+        <h1>Round {session.rounds.length}</h1>
+        <button onClick={onNewSession}>New Session</button>
+      </header>
       <ul className="player-list">
         {session.players.map((name, playerIndex) => (
           <li key={name}>
@@ -52,7 +65,11 @@ function MainScreen({
           </li>
         ))}
       </ul>
-      <button className="primary" disabled>
+      <button
+        className="primary"
+        disabled={!canFinishRound(session)}
+        onClick={() => onChange(finishRound(session))}
+      >
         {waitingCount > 0
           ? `Waiting for ${waitingCount} ${waitingCount === 1 ? "Player" : "Players"}`
           : "Finish Round"}
@@ -66,6 +83,25 @@ function MainScreen({
           onCancel={() => setPickerPlayerIndex(null)}
         />
       )}
+    </main>
+  );
+}
+
+function WinnerScreen({ session, onNewSession }: { session: Session; onNewSession: () => void }) {
+  return (
+    <main className="screen">
+      <h1>{winners(session).join(" & ")} won!</h1>
+      <ol className="standings">
+        {standings(session).map(({ name, total }) => (
+          <li key={name}>
+            <span className="name">{name}</span>
+            <span className="total">{total}</span>
+          </li>
+        ))}
+      </ol>
+      <button className="primary" onClick={onNewSession}>
+        New Session
+      </button>
     </main>
   );
 }

@@ -145,6 +145,25 @@ input {
   overflow-wrap: anywhere;
 }
 
+.standings {
+  margin: 0;
+  padding-left: 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  font-size: 18px;
+}
+
+.standings li {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.standings .total {
+  font-weight: 800;
+}
+
 .player-list {
   list-style: none;
   padding: 0;
