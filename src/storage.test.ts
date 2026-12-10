@@ -12,7 +12,7 @@ const memoryStorage = (entries: Record<string, string> = {}) => {
   };
 };
 
-describe("session storage", () => {
+describe("saved Session", () => {
   it("loads nothing when nothing is saved", () => {
     expect(loadSession(memoryStorage())).toBeNull();
   });

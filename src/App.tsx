@@ -27,19 +27,19 @@ function App() {
     setSession(changedSession);
   };
 
-  const start = (players: string[]) => {
+  const startSession = (players: string[]) => {
     changeSession(newSession(players));
-    navigator.storage?.persist().catch(() => {});
+    navigator.storage?.persist?.().catch(() => {});
   };
 
-  const startNewSession = () => {
+  const endSession = () => {
     if (session) setLastPlayers(session.players);
     changeSession(null);
   };
 
-  if (!session) return <Setup initialPlayers={lastPlayers} onStart={start} />;
-  if (session.ended) return <WinnerScreen session={session} onNewSession={startNewSession} />;
-  return <MainScreen session={session} onChange={changeSession} onNewSession={startNewSession} />;
+  if (!session) return <Setup initialPlayers={lastPlayers} onStart={startSession} />;
+  if (session.ended) return <WinnerScreen session={session} onNewSession={endSession} />;
+  return <MainScreen session={session} onChange={changeSession} onNewSession={endSession} />;
 }
 
 function MainScreen({
