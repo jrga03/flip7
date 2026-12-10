@@ -309,3 +309,12 @@ input {
 .card.bust[aria-pressed="true"] {
   background: var(--danger-tint);
 }
+
+header {
+  flex-wrap: wrap;
+}
+
+header h1,
+header button {
+  white-space: nowrap;
+}
