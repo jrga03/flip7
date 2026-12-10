@@ -346,7 +346,7 @@ input {
 }
 
 .score-table tr[aria-current] th:first-child::after {
-  content: " ◂ now";
+  content: " ◂ now" / "";
   color: var(--accent);
 }
 
@@ -376,7 +376,7 @@ input {
   display: none;
 }
 
-@media (min-width: 744px) and (max-width: 1023px) {
+@media (min-width: 744px) {
   :root {
     font-size: 18px;
   }
@@ -419,7 +419,8 @@ input {
     display: flex;
     flex-direction: column;
     gap: 12px;
-    padding: calc(16px + env(safe-area-inset-top)) calc(16px + env(safe-area-inset-right)) 16px 16px;
+    padding: calc(16px + env(safe-area-inset-top)) calc(16px + env(safe-area-inset-right))
+      calc(16px + env(safe-area-inset-bottom)) 16px;
   }
 
   .score-table-button {
