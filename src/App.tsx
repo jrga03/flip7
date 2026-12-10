@@ -79,7 +79,7 @@ function MainScreen({
 
   return (
     <main className="screen">
-      <header className="row spread">
+      <header className="row spread screen-header">
         <h1>Round {session.rounds.length}</h1>
         <div className="row">
           {canUndoFinishRound(session) && (

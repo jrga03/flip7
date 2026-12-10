@@ -310,11 +310,11 @@ input {
   background: var(--danger-tint);
 }
 
-header {
+.screen-header {
   flex-wrap: wrap;
 }
 
-header h1,
-header button {
+.screen-header h1,
+.screen-header button {
   white-space: nowrap;
 }
