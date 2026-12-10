@@ -318,3 +318,116 @@ input {
 .screen-header button {
   white-space: nowrap;
 }
+
+.table-scroll {
+  overflow-x: auto;
+}
+
+.score-table {
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+
+.score-table th,
+.score-table td {
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--border);
+  text-align: right;
+  white-space: nowrap;
+}
+
+.score-table th:first-child {
+  text-align: left;
+}
+
+.score-table tr[aria-current] {
+  background: var(--accent-tint);
+  font-weight: 700;
+}
+
+.score-table tr[aria-current] th:first-child::after {
+  content: " ◂ now";
+  color: var(--accent);
+}
+
+.score-table tfoot {
+  font-weight: 800;
+}
+
+.score-table tfoot th,
+.score-table tfoot td {
+  border-bottom: none;
+  border-top: 2px solid var(--text);
+}
+
+.overlay {
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: none;
+  background: var(--bg);
+  color: var(--text);
+}
+
+.score-table-pane {
+  display: none;
+}
+
+@media (min-width: 744px) and (max-width: 1023px) {
+  :root {
+    font-size: 18px;
+  }
+
+  .screen {
+    max-width: 640px;
+  }
+
+  button,
+  input {
+    min-height: 56px;
+  }
+
+  .player-row {
+    min-height: 72px;
+  }
+
+  .player-row .name {
+    font-size: 22px;
+  }
+
+  .player-row .total {
+    font-size: 28px;
+  }
+}
+
+@media (min-width: 1024px) {
+  .two-pane {
+    display: grid;
+    grid-template-columns: 400px minmax(0, 1fr);
+    align-items: start;
+  }
+
+  .two-pane .screen {
+    width: 100%;
+    padding-right: 16px;
+  }
+
+  .score-table-pane {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    padding: calc(16px + env(safe-area-inset-top)) calc(16px + env(safe-area-inset-right)) 16px 16px;
+  }
+
+  .score-table-button {
+    display: none;
+  }
+
+  .sheet {
+    margin: auto;
+    border-radius: 16px;
+  }
+}
