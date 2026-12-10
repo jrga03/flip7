@@ -1,7 +1,13 @@
 import { useState } from "react";
 
-export function Setup({ onStart }: { onStart: (players: string[]) => void }) {
-  const [players, setPlayers] = useState<string[]>([]);
+export function Setup({
+  initialPlayers,
+  onStart,
+}: {
+  initialPlayers: string[];
+  onStart: (players: string[]) => void;
+}) {
+  const [players, setPlayers] = useState(initialPlayers);
   const [draftName, setDraftName] = useState("");
   const name = draftName.trim();
   const isDuplicate = players.some((player) => player.toLowerCase() === name.toLowerCase());
