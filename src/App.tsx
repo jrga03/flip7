@@ -2,6 +2,7 @@ import { useState } from "react";
 import { CardPicker } from "./CardPicker";
 import {
   canFinishRound,
+  canUndoFinishRound,
   currentRound,
   finishRound,
   type Hand,
@@ -12,6 +13,7 @@ import {
   type Session,
   standings,
   totals,
+  undoFinishRound,
   unscoredPlayerCount,
   winners,
 } from "./session";
@@ -38,8 +40,21 @@ function App() {
   };
 
   if (!session) return <Setup initialPlayers={lastPlayers} onStart={startSession} />;
-  if (session.ended) return <WinnerScreen session={session} onNewSession={endSession} />;
-  return <MainScreen session={session} onChange={changeSession} onNewSession={endSession} />;
+  if (session.ended)
+    return (
+      <WinnerScreen
+        session={session}
+        onUndo={() => changeSession(undoFinishRound(session))}
+        onNewSession={endSession}
+      />
+    );
+  return (
+    <MainScreen
+      session={session}
+      onChange={changeSession}
+      onNewSession={() => confirm("Discard this Session?") && endSession()}
+    />
+  );
 }
 
 function MainScreen({
@@ -64,9 +79,19 @@ function MainScreen({
 
   return (
     <main className="screen">
-      <header className="row spread">
+      <header className="row spread screen-header">
         <h1>Round {session.rounds.length}</h1>
-        <button onClick={onNewSession}>New Session</button>
+        <div className="row">
+          {canUndoFinishRound(session) && (
+            <button
+              aria-label="Undo Finish Round"
+              onClick={() => onChange(undoFinishRound(session))}
+            >
+              Undo
+            </button>
+          )}
+          <button onClick={onNewSession}>New Session</button>
+        </div>
       </header>
       <ul className="player-list">
         {session.players.map((name, playerIndex) => (
@@ -101,7 +126,15 @@ function MainScreen({
   );
 }
 
-function WinnerScreen({ session, onNewSession }: { session: Session; onNewSession: () => void }) {
+function WinnerScreen({
+  session,
+  onUndo,
+  onNewSession,
+}: {
+  session: Session;
+  onUndo: () => void;
+  onNewSession: () => void;
+}) {
   return (
     <main className="screen">
       <h1>{winners(session).join(" & ")} won!</h1>
@@ -116,6 +149,7 @@ function WinnerScreen({ session, onNewSession }: { session: Session; onNewSessio
       <button className="primary" onClick={onNewSession}>
         New Session
       </button>
+      <button onClick={onUndo}>Undo Finish Round</button>
     </main>
   );
 }
