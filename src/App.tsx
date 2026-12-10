@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { CardPicker } from "./CardPicker";
+import { ScoreTable, ScoreTableOverlay } from "./ScoreTable";
 import {
   canFinishRound,
   canUndoFinishRound,
@@ -67,6 +68,7 @@ function MainScreen({
   onNewSession: () => void;
 }) {
   const [pickerPlayerIndex, setPickerPlayerIndex] = useState<number | null>(null);
+  const [isScoreTableOpen, setIsScoreTableOpen] = useState(false);
   const round = currentRound(session);
   const playerTotals = totals(session);
   const waitingCount = unscoredPlayerCount(session);
@@ -78,41 +80,53 @@ function MainScreen({
   };
 
   return (
-    <main className="screen">
-      <header className="row spread screen-header">
-        <h1>Round {session.rounds.length}</h1>
-        <div className="row">
-          {canUndoFinishRound(session) && (
-            <button
-              aria-label="Undo Finish Round"
-              onClick={() => onChange(undoFinishRound(session))}
-            >
-              Undo
+    <main className="two-pane">
+      <div className="screen">
+        <header className="row spread screen-header">
+          <h1>Round {session.rounds.length}</h1>
+          <div className="row">
+            {canUndoFinishRound(session) && (
+              <button
+                aria-label="Undo Finish Round"
+                onClick={() => onChange(undoFinishRound(session))}
+              >
+                Undo
+              </button>
+            )}
+            <button className="score-table-button" onClick={() => setIsScoreTableOpen(true)}>
+              Score Table
             </button>
-          )}
-          <button onClick={onNewSession}>New Session</button>
-        </div>
-      </header>
-      <ul className="player-list">
-        {session.players.map((name, playerIndex) => (
-          <li key={name}>
-            <button className="player-row" onClick={() => setPickerPlayerIndex(playerIndex)}>
-              <span className="name">{name}</span>
-              <RoundScoreLabel hand={round[playerIndex]} />
-              <span className="total">{playerTotals[playerIndex]}</span>
-            </button>
-          </li>
-        ))}
-      </ul>
-      <button
-        className="primary"
-        disabled={!canFinishRound(session)}
-        onClick={() => onChange(finishRound(session))}
-      >
-        {waitingCount > 0
-          ? `Waiting for ${waitingCount} ${waitingCount === 1 ? "Player" : "Players"}`
-          : "Finish Round"}
-      </button>
+            <button onClick={onNewSession}>New Session</button>
+          </div>
+        </header>
+        <ul className="player-list">
+          {session.players.map((name, playerIndex) => (
+            <li key={name}>
+              <button className="player-row" onClick={() => setPickerPlayerIndex(playerIndex)}>
+                <span className="name">{name}</span>
+                <RoundScoreLabel hand={round[playerIndex]} />
+                <span className="total">{playerTotals[playerIndex]}</span>
+              </button>
+            </li>
+          ))}
+        </ul>
+        <button
+          className="primary"
+          disabled={!canFinishRound(session)}
+          onClick={() => onChange(finishRound(session))}
+        >
+          {waitingCount > 0
+            ? `Waiting for ${waitingCount} ${waitingCount === 1 ? "Player" : "Players"}`
+            : "Finish Round"}
+        </button>
+      </div>
+      <section className="score-table-pane" aria-labelledby="score-table-title">
+        <h2 id="score-table-title">Score Table</h2>
+        <ScoreTable session={session} />
+      </section>
+      {isScoreTableOpen && (
+        <ScoreTableOverlay session={session} onClose={() => setIsScoreTableOpen(false)} />
+      )}
       {pickerPlayerIndex !== null && (
         <CardPicker
           key={pickerPlayerIndex}
