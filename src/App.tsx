@@ -16,16 +16,30 @@ import {
   winners,
 } from "./session";
 import { Setup } from "./Setup";
+import { loadSession, storeSession } from "./storage";
 
 function App() {
-  const [session, setSession] = useState<Session | null>(null);
+  const [session, setSession] = useState(() => loadSession(localStorage));
+  const [lastPlayers, setLastPlayers] = useState<string[]>([]);
 
-  if (!session) return <Setup onStart={(players) => setSession(newSession(players))} />;
-  if (session.ended)
-    return <WinnerScreen session={session} onNewSession={() => setSession(null)} />;
-  return (
-    <MainScreen session={session} onChange={setSession} onNewSession={() => setSession(null)} />
-  );
+  const changeSession = (changedSession: Session | null) => {
+    storeSession(localStorage, changedSession);
+    setSession(changedSession);
+  };
+
+  const startSession = (players: string[]) => {
+    changeSession(newSession(players));
+    navigator.storage?.persist?.().catch(() => {});
+  };
+
+  const endSession = () => {
+    if (session) setLastPlayers(session.players);
+    changeSession(null);
+  };
+
+  if (!session) return <Setup initialPlayers={lastPlayers} onStart={startSession} />;
+  if (session.ended) return <WinnerScreen session={session} onNewSession={endSession} />;
+  return <MainScreen session={session} onChange={changeSession} onNewSession={endSession} />;
 }
 
 function MainScreen({
