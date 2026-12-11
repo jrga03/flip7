@@ -33,3 +33,11 @@ If you are developing a production application, we recommend enabling type-aware
 ```
 
 See the [Oxlint rules documentation](https://oxc.rs/docs/guide/usage/linter/rules) for the full list of rules and categories.
+
+## App icons
+
+`public/icon.svg` is the only icon source. After you change it, regenerate the PNGs on macOS:
+
+```sh
+cd public && for spec in apple-touch-icon:180 pwa-192x192:192 pwa-512x512:512 maskable-512x512:512; do sips -s format png -z ${spec#*:} ${spec#*:} icon.svg --out ${spec%:*}.png; done
+```
