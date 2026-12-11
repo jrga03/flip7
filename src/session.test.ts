@@ -1,18 +1,24 @@
 import { describe, expect, it } from "vitest";
 import {
+  canAddPlayer,
   canFinishRound,
+  canPickCard,
+  EMPTY_HAND,
   canUndoFinishRound,
   finishRound,
   type Hand,
+  isValidHand,
   type Modifier,
   newSession,
   nextUnscoredPlayer,
   parseSession,
+  pickCard,
   roundScore,
   roundScoreLabel,
   saveHand,
   type Session,
   standings,
+  toggleBust,
   totals,
   undoFinishRound,
   unscoredPlayerCount,
@@ -189,6 +195,7 @@ describe("parseSession", () => {
     ["duplicate Player names, ignoring spaces", { ...saved, players: ["Ana", "ana ", "Bo"] }],
     ["an empty Player name", { ...saved, players: ["Ana", "", "Bo"] }],
     ["a Player name with only spaces", { ...saved, players: ["Ana", "  ", "Bo"] }],
+    ["a Player name with spaces around it", { ...saved, players: ["Ana", " Bo", "Cy"] }],
     ["fewer than 2 Players", { ...saved, players: ["Ana"], rounds: [[FIVE]] }],
     ["ended that is not a boolean", { ...saved, ended: "no" }],
     ["rounds that is not an array", withRounds({})],
@@ -210,6 +217,8 @@ describe("parseSession", () => {
     ["more than 7 number cards", withHand(hand([0, 1, 2, 3, 4, 5, 6, 7]))],
     ["an ended Session with a Player who has no Hand", { ...saved, ended: true }],
     ["an ended Session with no Winner", { ...withRounds([[FIVE, FIVE, FIVE]]), ended: true }],
+    ["a Bust Hand that holds cards", withHand({ numbers: [5], modifiers: [], bust: true })],
+    ["a Hand with no cards that is not a Bust", withHand(hand([]))],
     ["bust that is not a boolean", withHand({ numbers: [], modifiers: [], bust: "yes" })],
   ])("returns null for %s", (_, value) => {
     expect(parseSession(value)).toBeNull();
@@ -221,8 +230,74 @@ describe("newSession", () => {
     expect(newSession(["Ana", "Ben", "Cy"])).toEqual(session([[null, null, null]]));
   });
 
-  it("is refused with fewer than 2 Players", () => {
-    expect(() => newSession(["Ana"])).toThrow();
+  it("trims Player names", () => {
+    expect(newSession([" Ana", "Ben "]).players).toEqual(["Ana", "Ben"]);
+  });
+
+  it.each<[string, string[]]>([
+    ["fewer than 2 Players", ["Ana"]],
+    ["an empty Player name", ["Ana", "  "]],
+    ["duplicate Player names, ignoring case", ["Ana", "ana"]],
+    ["duplicate Player names, ignoring spaces", ["Ana", " Ana "]],
+  ])("is refused with %s", (_, players) => {
+    expect(() => newSession(players)).toThrow();
+  });
+});
+
+describe("canAddPlayer", () => {
+  it.each<[string, string, boolean]>([
+    ["a new name", "Cy", true],
+    ["a new name with spaces around it", " Cy ", true],
+    ["an empty name", "   ", false],
+    ["a name already taken, ignoring case", "ANA", false],
+    ["a name already taken, ignoring spaces", " Ben ", false],
+  ])("is %#: %s", (_, name, expected) => {
+    expect(canAddPlayer(["Ana", "Ben"], name)).toBe(expected);
+  });
+});
+
+describe("Hand editing", () => {
+  it("picks and unpicks a number card", () => {
+    const picked = pickCard(EMPTY_HAND, 5);
+    expect(picked).toEqual(hand([5]));
+    expect(pickCard(picked, 5)).toEqual(EMPTY_HAND);
+  });
+
+  it("picks and unpicks a Modifier", () => {
+    const picked = pickCard(FIVE, "x2");
+    expect(picked).toEqual(hand([5], ["x2"]));
+    expect(pickCard(picked, "x2")).toEqual(FIVE);
+  });
+
+  it("ends a Bust when a card is picked", () => {
+    expect(pickCard(BUST, 5)).toEqual(FIVE);
+    expect(pickCard(BUST, "+2")).toEqual(hand([], ["+2"]));
+  });
+
+  it("refuses an 8th number card but allows a Modifier and unpicking", () => {
+    const flip7 = hand([0, 1, 2, 3, 4, 5, 6]);
+    expect(canPickCard(flip7, 7)).toBe(false);
+    expect(pickCard(flip7, 7)).toBe(flip7);
+    expect(canPickCard(flip7, 6)).toBe(true);
+    expect(canPickCard(flip7, "+2")).toBe(true);
+    expect(canPickCard(FIVE, 7)).toBe(true);
+  });
+
+  it("clears every card when Bust is picked, and empties the Hand when Bust is unpicked", () => {
+    expect(toggleBust(BIG)).toEqual(BUST);
+    expect(toggleBust(BUST)).toEqual(EMPTY_HAND);
+  });
+});
+
+describe("isValidHand", () => {
+  it.each<[string, Hand, boolean]>([
+    ["a Hand with a card", FIVE, true],
+    ["a Bust", BUST, true],
+    ["a Hand with no cards", EMPTY_HAND, false],
+    ["a Bust that holds cards", { ...FIVE, bust: true }, false],
+    ["a Hand with 8 number cards", hand([0, 1, 2, 3, 4, 5, 6, 7]), false],
+  ])("is %#: %s", (_, played, expected) => {
+    expect(isValidHand(played)).toBe(expected);
   });
 });
 
@@ -243,6 +318,10 @@ describe("saveHand", () => {
 
   it("is refused on an ended Session", () => {
     expect(() => saveHand(session([[BIG, FIVE, FIVE]], true), 1, BIG)).toThrow();
+  });
+
+  it("is refused for a Hand that breaks the Hand rules", () => {
+    expect(() => saveHand(session([[null, null, null]]), 1, EMPTY_HAND)).toThrow();
   });
 });
 

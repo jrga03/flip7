@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { canAddPlayer } from "./session";
 
 export function Setup({
   initialPlayers,
@@ -10,10 +11,11 @@ export function Setup({
   const [players, setPlayers] = useState(initialPlayers);
   const [draftName, setDraftName] = useState("");
   const name = draftName.trim();
-  const isDuplicate = players.some((player) => player.toLowerCase() === name.toLowerCase());
+  const canAdd = canAddPlayer(players, name);
+  const isDuplicate = name !== "" && !canAdd;
 
   const add = () => {
-    if (!name || isDuplicate) return;
+    if (!canAdd) return;
     setPlayers([...players, name]);
     setDraftName("");
   };
@@ -42,7 +44,7 @@ export function Setup({
           aria-label="Player name"
           aria-describedby="duplicate-name"
         />
-        <button type="submit" disabled={!name || isDuplicate}>
+        <button type="submit" disabled={!canAdd}>
           Add
         </button>
       </form>
