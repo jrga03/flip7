@@ -186,6 +186,7 @@ describe("parseSession", () => {
     ["no players", { rounds: saved.rounds, ended: false }],
     ["players that are not strings", { ...saved, players: ["Ana", 2] }],
     ["duplicate Player names, ignoring case", { ...saved, players: ["Ana", "ana", "Bo"] }],
+    ["duplicate Player names, ignoring spaces", { ...saved, players: ["Ana", "ana ", "Bo"] }],
     ["an empty Player name", { ...saved, players: ["Ana", "", "Bo"] }],
     ["a Player name with only spaces", { ...saved, players: ["Ana", "  ", "Bo"] }],
     ["fewer than 2 Players", { ...saved, players: ["Ana"], rounds: [[FIVE]] }],
