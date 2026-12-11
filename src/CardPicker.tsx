@@ -1,17 +1,17 @@
 import { useEffect, useRef, useState } from "react";
 import {
+  canPickCard,
+  EMPTY_HAND,
   FLIP_7_BONUS,
   type Hand,
   isFlip7,
+  isValidHand,
   MODIFIERS,
   NUMBER_CARDS,
+  pickCard,
   roundScoreLabel,
+  toggleBust,
 } from "./session";
-
-const EMPTY_HAND: Hand = { numbers: [], modifiers: [], bust: false };
-
-const toggle = <Card,>(cards: Card[], card: Card) =>
-  cards.includes(card) ? cards.filter((held) => held !== card) : [...cards, card];
 
 export function CardPicker({
   playerName,
@@ -25,8 +25,6 @@ export function CardPicker({
   onCancel: () => void;
 }) {
   const [hand, setHand] = useState(savedHand ?? EMPTY_HAND);
-  const isFull = isFlip7(hand);
-  const canSave = hand.bust || hand.numbers.length > 0 || hand.modifiers.length > 0;
   const dialogRef = useRef<HTMLDialogElement>(null);
 
   useEffect(() => {
@@ -50,25 +48,20 @@ export function CardPicker({
         </header>
         <div className="preview" aria-live="polite">
           <span className="preview-score">{roundScoreLabel(hand)}</span>
-          {isFull && <span className="badge">Flip 7 +{FLIP_7_BONUS}</span>}
+          {isFlip7(hand) && <span className="badge">Flip 7 +{FLIP_7_BONUS}</span>}
         </div>
         <div className="number-grid">
-          {NUMBER_CARDS.map((card) => {
-            const isHeld = hand.numbers.includes(card);
-            return (
-              <button
-                key={card}
-                className="card"
-                aria-pressed={isHeld}
-                disabled={isFull && !isHeld}
-                onClick={() =>
-                  setHand({ ...hand, bust: false, numbers: toggle(hand.numbers, card) })
-                }
-              >
-                {card}
-              </button>
-            );
-          })}
+          {NUMBER_CARDS.map((card) => (
+            <button
+              key={card}
+              className="card"
+              aria-pressed={hand.numbers.includes(card)}
+              disabled={!canPickCard(hand, card)}
+              onClick={() => setHand(pickCard(hand, card))}
+            >
+              {card}
+            </button>
+          ))}
         </div>
         <div className="modifier-row">
           {MODIFIERS.map((modifier) => (
@@ -76,9 +69,7 @@ export function CardPicker({
               key={modifier}
               className="card"
               aria-pressed={hand.modifiers.includes(modifier)}
-              onClick={() =>
-                setHand({ ...hand, bust: false, modifiers: toggle(hand.modifiers, modifier) })
-              }
+              onClick={() => setHand(pickCard(hand, modifier))}
             >
               {modifier}
             </button>
@@ -87,11 +78,11 @@ export function CardPicker({
         <button
           className="card bust"
           aria-pressed={hand.bust}
-          onClick={() => setHand({ ...EMPTY_HAND, bust: !hand.bust })}
+          onClick={() => setHand(toggleBust(hand))}
         >
           Bust (0)
         </button>
-        <button className="primary" disabled={!canSave} onClick={() => onSave(hand)}>
+        <button className="primary" disabled={!isValidHand(hand)} onClick={() => onSave(hand)}>
           Save
         </button>
       </div>

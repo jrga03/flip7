@@ -15,6 +15,25 @@ export const FLIP_7_BONUS = 15;
 
 export const isFlip7 = (hand: Hand) => hand.numbers.length === FLIP_7_CARD_COUNT;
 
+export const EMPTY_HAND: Hand = { numbers: [], modifiers: [], bust: false };
+
+type Card = number | Modifier;
+
+const toggle = <Item>(items: Item[], item: Item) =>
+  items.includes(item) ? items.filter((held) => held !== item) : [...items, item];
+
+export const canPickCard = (hand: Hand, card: Card) =>
+  typeof card !== "number" || hand.numbers.includes(card) || !isFlip7(hand);
+
+export function pickCard(hand: Hand, card: Card): Hand {
+  if (!canPickCard(hand, card)) return hand;
+  return typeof card === "number"
+    ? { ...hand, bust: false, numbers: toggle(hand.numbers, card) }
+    : { ...hand, bust: false, modifiers: toggle(hand.modifiers, card) };
+}
+
+export const toggleBust = (hand: Hand): Hand => ({ ...EMPTY_HAND, bust: !hand.bust });
+
 export function roundScore(hand: Hand): number {
   if (hand.bust) return 0;
   const numberSum = hand.numbers.reduce((sum, card) => sum + card, 0);
@@ -40,13 +59,30 @@ export const currentRound = (session: Session) => session.rounds[session.rounds.
 
 const emptyRound = (players: string[]) => players.map(() => null);
 
+export function canAddPlayer(players: string[], name: string): boolean {
+  const trimmed = name.trim().toLowerCase();
+  return trimmed !== "" && players.every((player) => player.trim().toLowerCase() !== trimmed);
+}
+
+const isPlayerList = (value: unknown): value is string[] =>
+  Array.isArray(value) &&
+  value.length >= 2 &&
+  value.every(
+    (name, index) =>
+      typeof name === "string" && name === name.trim() && canAddPlayer(value.slice(0, index), name)
+  );
+
 export function newSession(players: string[]): Session {
-  if (players.length < 2) throw new Error("A Session needs 2 or more Players");
-  return { players, rounds: [emptyRound(players)], ended: false };
+  const names = players.map((name) => name.trim());
+  if (!isPlayerList(names))
+    throw new Error("A Session needs 2 or more Players with different names");
+  return { players: names, rounds: [emptyRound(names)], ended: false };
 }
 
 export function saveHand(session: Session, playerIndex: number, hand: Hand): Session {
   if (session.ended) throw new Error("An ended Session cannot change");
+  if (!isValidHand(hand))
+    throw new Error("A Hand holds at least one card or is a Bust with no cards");
   const round = currentRound(session).map((saved, player) =>
     player === playerIndex ? hand : saved
   );
@@ -117,27 +153,25 @@ const isNumberCard = (card: unknown) => NUMBER_CARDS.some((known) => known === c
 
 const isModifier = (modifier: unknown) => MODIFIERS.some((known) => known === modifier);
 
-const isHand = (value: unknown): value is Hand =>
+export const isValidHand = (value: unknown): value is Hand =>
   isObject(value) &&
   isUniqueArray(value.numbers, isNumberCard) &&
   value.numbers.length <= FLIP_7_CARD_COUNT &&
   isUniqueArray(value.modifiers, isModifier) &&
-  typeof value.bust === "boolean";
+  typeof value.bust === "boolean" &&
+  value.bust === (value.numbers.length + value.modifiers.length === 0);
 
 export function parseSession(value: unknown): Session | null {
   if (!isObject(value)) return null;
   const { players, rounds, ended } = value;
-  if (!Array.isArray(players) || players.length < 2) return null;
-  if (!players.every((player) => typeof player === "string" && player.trim())) return null;
-  if (new Set(players.map((player) => player.trim().toLowerCase())).size !== players.length)
-    return null;
+  if (!isPlayerList(players)) return null;
   if (typeof ended !== "boolean") return null;
   if (!Array.isArray(rounds) || rounds.length === 0) return null;
   const roundsAreValid = rounds.every(
     (round, index) =>
       Array.isArray(round) &&
       round.length === players.length &&
-      round.every((hand) => (hand === null && index === rounds.length - 1) || isHand(hand))
+      round.every((hand) => (hand === null && index === rounds.length - 1) || isValidHand(hand))
   );
   if (!roundsAreValid) return null;
   const session: Session = { players, rounds, ended };
