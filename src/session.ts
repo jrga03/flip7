@@ -128,7 +128,9 @@ export function parseSession(value: unknown): Session | null {
   if (!isObject(value)) return null;
   const { players, rounds, ended } = value;
   if (!Array.isArray(players) || players.length < 2) return null;
-  if (!players.every((player) => typeof player === "string")) return null;
+  if (!players.every((player) => typeof player === "string" && player.trim())) return null;
+  if (new Set(players.map((player) => player.trim().toLowerCase())).size !== players.length)
+    return null;
   if (typeof ended !== "boolean") return null;
   if (!Array.isArray(rounds) || rounds.length === 0) return null;
   const roundsAreValid = rounds.every(
